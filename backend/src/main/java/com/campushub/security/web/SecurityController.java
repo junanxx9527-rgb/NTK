@@ -1,4 +1,5 @@
 package com.campushub.security.web;
+import com.campushub.auth.CurrentUser;
 
 import com.campushub.common.audit.AuditLog;
 import com.campushub.common.audit.AuditLogRepository;
@@ -24,7 +25,7 @@ public class SecurityController {
 
     /** 登记附件（含扫描）。body: fileName, objectKey, mime, sizeBytes */
     @PostMapping("/content/{id}/attachments")
-    public Attachment upload(@RequestHeader("X-User-Id") Long userId, @PathVariable Long id,
+    public Attachment upload(@CurrentUser Long userId, @PathVariable Long id,
                              @RequestBody Map<String, Object> body) {
         return attachmentService.register(userId, id,
                 (String) body.get("fileName"), (String) body.getOrDefault("objectKey", "obj/" + System.nanoTime()),

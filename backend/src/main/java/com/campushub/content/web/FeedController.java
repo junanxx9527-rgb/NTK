@@ -1,4 +1,5 @@
 package com.campushub.content.web;
+import com.campushub.auth.CurrentUser;
 
 import com.campushub.audience.service.AudienceMatchService;
 import com.campushub.content.domain.ContentItem;
@@ -25,21 +26,21 @@ public class FeedController {
 
     /** 按栏目（category 省略=全部）拉取当前用户可见内容，已按紧急度排序。 */
     @GetMapping("/feed")
-    public List<ContentItem> feed(@RequestHeader("X-User-Id") Long userId,
+    public List<ContentItem> feed(@CurrentUser Long userId,
                                   @RequestParam(required = false) String category) {
         return audienceMatchService.visibleFor(userId, category);
     }
 
     /** 教学栏：按选课分「科目+老师」子栏。 */
     @GetMapping("/feed/teaching")
-    public List<Map<String, Object>> teaching(@RequestHeader("X-User-Id") Long userId,
+    public List<Map<String, Object>> teaching(@CurrentUser Long userId,
                                               @RequestParam(defaultValue = "2026S") String term) {
         return teachingFeedService.teachingColumns(userId, term);
     }
 
     /** 公务栏：仅教职工角色可见的公务类内容。 */
     @GetMapping("/feed/staff")
-    public List<ContentItem> staff(@RequestHeader("X-User-Id") Long userId) {
+    public List<ContentItem> staff(@CurrentUser Long userId) {
         return audienceMatchService.visibleFor(userId, "公务");
     }
 }

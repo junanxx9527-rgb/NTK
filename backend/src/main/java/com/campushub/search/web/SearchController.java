@@ -1,4 +1,5 @@
 package com.campushub.search.web;
+import com.campushub.auth.CurrentUser;
 
 import com.campushub.content.domain.ContentItem;
 import com.campushub.search.domain.Bookmark;
@@ -20,27 +21,27 @@ public class SearchController {
     }
 
     @GetMapping("/search")
-    public List<ContentItem> search(@RequestHeader("X-User-Id") Long userId, @RequestParam String q) {
+    public List<ContentItem> search(@CurrentUser Long userId, @RequestParam String q) {
         return searchService.search(userId, q);
     }
 
     @GetMapping("/history")
-    public List<ContentItem> history(@RequestHeader("X-User-Id") Long userId) {
+    public List<ContentItem> history(@CurrentUser Long userId) {
         return searchService.history(userId);
     }
 
     @GetMapping("/bookmarks")
-    public List<Bookmark> bookmarks(@RequestHeader("X-User-Id") Long userId) {
+    public List<Bookmark> bookmarks(@CurrentUser Long userId) {
         return searchService.bookmarks(userId);
     }
 
     @PostMapping("/bookmarks")
-    public void add(@RequestHeader("X-User-Id") Long userId, @RequestBody Map<String, Long> body) {
+    public void add(@CurrentUser Long userId, @RequestBody Map<String, Long> body) {
         searchService.addBookmark(userId, body.get("contentId"));
     }
 
     @DeleteMapping("/bookmarks/{contentId}")
-    public void remove(@RequestHeader("X-User-Id") Long userId, @PathVariable Long contentId) {
+    public void remove(@CurrentUser Long userId, @PathVariable Long contentId) {
         searchService.removeBookmark(userId, contentId);
     }
 }

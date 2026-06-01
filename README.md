@@ -62,6 +62,27 @@ $env:PGPASSWORD='postgres'
 | `SERVER_PORT` | `8080` | 服务端口 |
 | `LOG_LEVEL` | `DEBUG` | `com.campushub` 日志级别（生产建议 `INFO`） |
 | `CORS_ALLOWED_ORIGINS` | `*` | 跨域来源白名单（逗号分隔）；生产应收敛为具体域名 |
+| `JWT_SECRET` | `dev-only-…` | JWT 签名密钥；**生产务必注入足够长的随机密钥** |
+| `JWT_EXPIRES_MINUTES` | `720` | 令牌有效期（分钟） |
+| `AUTH_DEV_PASSWORD` | `campus123` | 原型统一登录口令；生产换为按用户密码哈希校验 |
+
+## 鉴权（JWT）
+
+接口经 `Authorization: Bearer <token>` 鉴权，`/api/v1/auth/**` 与 `/api/v1/health` 免鉴权。
+
+```bash
+# 1. 登录换取令牌（学号/工号 + 开发口令）
+curl -X POST http://localhost:8080/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"userNo":"2023110258","password":"campus123"}'
+# → {"token":"eyJ...","tokenType":"Bearer","expiresIn":43200,"user":{...}}
+
+# 2. 携带令牌访问受保护接口
+curl http://localhost:8080/api/v1/me -H "Authorization: Bearer <token>"
+```
+
+前端 `web/index.html` 已自动完成「按所选身份登录 → 存令牌 → 携带 Bearer 请求」，切换身份会重新登录。
+HS256 由 JDK 实现，无第三方依赖。**当前用统一开发口令、`AppUser` 无密码列；生产应加密码哈希列并接入实名权威源。**
 
 ## 种子账号
 | ID | 姓名 | 角色 |
@@ -81,4 +102,4 @@ $env:PGPASSWORD='postgres'
 - **回执**：轻/强分级；**AI总结**缓存；**搜索/收藏**召回
 - **安全**：附件扫描+内容DLP(身份证强制前置审)、全程审计可追溯
 
-> 注：当前用 `X-User-Id` 头模拟登录（原型阶段）；生产替换为 JWT。AI总结、附件扫描为桩实现，预留真实接入点。
+> 注：鉴权已用 JWT（见上「鉴权」节），口令校验为原型统一口令，生产换真实密码哈希。AI总结、附件扫描为桩实现，预留真实接入点。

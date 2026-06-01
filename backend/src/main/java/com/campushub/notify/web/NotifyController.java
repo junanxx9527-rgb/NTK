@@ -1,4 +1,5 @@
 package com.campushub.notify.web;
+import com.campushub.auth.CurrentUser;
 
 import com.campushub.notify.domain.NotifyPref;
 import com.campushub.notify.service.NotifyService;
@@ -19,22 +20,22 @@ public class NotifyController {
     }
 
     @GetMapping("/alerts")
-    public List<Map<String, Object>> alerts(@RequestHeader("X-User-Id") Long userId) {
+    public List<Map<String, Object>> alerts(@CurrentUser Long userId) {
         return notifyService.alertsFor(userId);
     }
 
     @PostMapping("/alerts/{contentId}/dismiss")
-    public void dismiss(@RequestHeader("X-User-Id") Long userId, @PathVariable Long contentId) {
+    public void dismiss(@CurrentUser Long userId, @PathVariable Long contentId) {
         notifyService.dismiss(userId, contentId);
     }
 
     @GetMapping("/me/notify-pref")
-    public NotifyPref getPref(@RequestHeader("X-User-Id") Long userId) {
+    public NotifyPref getPref(@CurrentUser Long userId) {
         return notifyService.getPref(userId);
     }
 
     @PutMapping("/me/notify-pref")
-    public NotifyPref savePref(@RequestHeader("X-User-Id") Long userId, @RequestBody NotifyPref pref) {
+    public NotifyPref savePref(@CurrentUser Long userId, @RequestBody NotifyPref pref) {
         return notifyService.savePref(userId, pref);
     }
 }

@@ -1,4 +1,5 @@
 package com.campushub.urgency.web;
+import com.campushub.auth.CurrentUser;
 
 import com.campushub.urgency.domain.UrgencyQuota;
 import com.campushub.urgency.service.UrgencyFeedbackService;
@@ -19,13 +20,13 @@ public class UrgencyController {
     }
 
     @GetMapping("/me/urgency-quota")
-    public UrgencyQuota myQuota(@RequestHeader("X-User-Id") Long userId) {
+    public UrgencyQuota myQuota(@CurrentUser Long userId) {
         return quotaService.getQuota(userId);
     }
 
     /** 接收侧反馈"此条不该紧急"。 */
     @PostMapping("/content/{id}/flag-urgency")
-    public void flag(@RequestHeader("X-User-Id") Long userId, @PathVariable Long id) {
+    public void flag(@CurrentUser Long userId, @PathVariable Long id) {
         feedbackService.flag(userId, id);
     }
 }

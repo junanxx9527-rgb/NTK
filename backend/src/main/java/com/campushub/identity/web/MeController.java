@@ -1,4 +1,5 @@
 package com.campushub.identity.web;
+import com.campushub.auth.CurrentUser;
 
 import com.campushub.common.error.DomainException;
 import com.campushub.identity.domain.AppUser;
@@ -31,7 +32,7 @@ public class MeController {
     }
 
     @GetMapping("/me")
-    public Map<String, Object> me(@RequestHeader("X-User-Id") Long userId,
+    public Map<String, Object> me(@CurrentUser Long userId,
                                   @RequestParam(defaultValue = "2026S") String term) {
         AppUser u = userRepo.findById(userId).orElseThrow(() -> new DomainException("用户不存在"));
         List<String> tags = tagRepo.findByUserId(userId).stream().map(UserTag::getTagKey).toList();

@@ -2,13 +2,14 @@
    连真实后端的前端 —— 通过 REST API 驱动，X-User-Id 头模拟登录。
    ============================================================ */
 const API = 'http://localhost:8080/api/v1';
-let state = { uid: 4, side: 'student', nav: 'all', me: null };
+/* 原型阶段统一开发口令；生产由用户各自的密码哈希校验取代 */
+const DEV_PW = 'campus123';
+let state = { token: null, userNo: '2023110258', side: 'student', nav: 'all', me: null };
 
 async function api(path, opts = {}) {
-  const res = await fetch(API + path, {
-    ...opts,
-    headers: { 'Content-Type': 'application/json', 'X-User-Id': state.uid, ...(opts.headers || {}) },
-  });
+  const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+  if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+  const res = await fetch(API + path, { ...opts, headers });
   if (!res.ok) {
     let msg = res.status;
     try { msg = (await res.json()).message || msg; } catch {}
@@ -16,6 +17,13 @@ async function api(path, opts = {}) {
   }
   const txt = await res.text();
   return txt ? JSON.parse(txt) : null;
+}
+
+/* 用 学号/工号 + 开发口令 换取 JWT，存入 state.token */
+async function login(userNo) {
+  const res = await api('/auth/login', { method: 'POST', body: JSON.stringify({ userNo, password: DEV_PW }) });
+  state.token = res.token;
+  state.userNo = userNo;
 }
 
 const U_LABEL = { NORMAL: '普通', IMPORTANT: '重要', URGENT: '紧急' };
@@ -33,9 +41,11 @@ function toast(text, kind = 'info') {
 }
 const SPINNER = '<div class="loading"><span class="spinner"></span>加载中…</div>';
 
-document.getElementById('user-pick').addEventListener('change', e => {
-  state.uid = Number(e.target.value);
+document.getElementById('user-pick').addEventListener('change', async e => {
   state.nav = 'all';
+  document.getElementById('app').innerHTML = SPINNER;
+  try { await login(e.target.value); }
+  catch (e2) { document.getElementById('app').innerHTML = err(e2); return; }
   render();
 });
 
@@ -278,4 +288,11 @@ async function doPublish() {
 }
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
-render();
+
+/* 启动：先以默认身份登录换取 JWT，再渲染 */
+(async () => {
+  document.getElementById('app').innerHTML = SPINNER;
+  try { await login(state.userNo); }
+  catch (e) { document.getElementById('app').innerHTML = err(e); return; }
+  render();
+})();

@@ -1,4 +1,5 @@
 package com.campushub.content.web;
+import com.campushub.auth.CurrentUser;
 
 import com.campushub.content.domain.ContentItem;
 import com.campushub.content.domain.ContentRevision;
@@ -36,13 +37,13 @@ public class ContentController {
     }
 
     @PostMapping("/content")
-    public ContentItem publish(@RequestHeader("X-User-Id") Long userId,
+    public ContentItem publish(@CurrentUser Long userId,
                                @Valid @RequestBody PublishRequest req) {
         return contentService.publish(userId, req);
     }
 
     @GetMapping("/content/mine")
-    public List<ContentItem> mine(@RequestHeader("X-User-Id") Long userId) {
+    public List<ContentItem> mine(@CurrentUser Long userId) {
         return contentRepo.findByPublisherIdOrderByCreatedAtDesc(userId);
     }
 
@@ -52,12 +53,12 @@ public class ContentController {
     }
 
     @PostMapping("/content/{id}/revoke")
-    public void revoke(@RequestHeader("X-User-Id") Long userId, @PathVariable Long id) {
+    public void revoke(@CurrentUser Long userId, @PathVariable Long id) {
         contentService.revoke(userId, id);
     }
 
     @PostMapping("/content/{id}/revisions")
-    public ContentRevision correct(@RequestHeader("X-User-Id") Long userId, @PathVariable Long id,
+    public ContentRevision correct(@CurrentUser Long userId, @PathVariable Long id,
                                    @RequestBody Map<String, Object> body) {
         String newBody = (String) body.get("body");
         OffsetDateTime newTimeAt = body.get("timeAt") == null ? null

@@ -1,0 +1,23 @@
+# —— 本地数据库数据目录（PostgreSQL，不入库）——
+pgdata/
+
+# —— 本地工具链（Maven 解压包，~1GB，不入库）——
+tools/
+
+# —— 构建产物 ——
+target/
+*.class
+*.log
+
+# —— IDE / 编辑器 ——
+.idea/
+*.iml
+.vscode/
+
+# —— 操作系统 ——
+Thumbs.db
+.DS_Store
+
+# —— 临时验证产物 ——
+_shot*.png
+_verify.html

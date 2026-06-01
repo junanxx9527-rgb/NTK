@@ -1,0 +1,71 @@
+# 局域精准信息整合与传达平台 · 校内信息中枢
+
+把正事从聊天软件里解放出来——只做事、不闲聊、不打扰、精准干净的校内信息中枢。
+
+## 目录结构
+```
+NTK/
+├── 技术架构方案.md        设计文档 (v0.3，三轮+两轮迭代)
+├── backend/               Spring Boot 3.3.5 + Java17 + PostgreSQL16 后端
+│   ├── src/main/java/com/campushub/
+│   │   ├── identity   身份/标签(只读)/选课/组织树/标签申诉
+│   │   ├── authority  分封授权(三不变量)/委托
+│   │   ├── content    内容/受众规则/版本/生命周期/AI总结/教学栏
+│   │   ├── audience   受众匹配引擎(三维:组织/标签/选课)
+│   │   ├── review     审核路由引擎(风险分四档/SLA超时升级)
+│   │   ├── notify     触达策略引擎(紧急度×时效/送达保证扇出/打扰偏好)
+│   │   ├── receipt    回执(轻/强)
+│   │   ├── urgency    紧急配额/反馈防刷/应急豁免
+│   │   ├── search     搜索/历史/收藏
+│   │   ├── security   附件扫描 + 内容DLP
+│   │   └── common     审计/异常/组织运算/CORS
+│   ├── src/main/resources/db/migration/V1__baseline.sql   全部DDL(22表)
+│   └── seed.sql           开发种子数据
+├── web/                   连真实后端的前端(复用 Swiss 风格)
+│   ├── index.html
+│   └── app-live.js
+├── styles.css             Swiss 国际主义风格样式
+├── index.html / app.js / data.js   纯静态原型(v0.1形态,离线可看)
+└── tools/                 maven 3.9.9 + pg(免装版) + pg-init.ps1
+```
+
+## 运行（Windows / PowerShell）
+
+```powershell
+# 1. 启动 PostgreSQL（免装版，首次自动 initdb + 建库 campushub）
+& 'E:\cc-project\NTK\tools\pg-init.ps1'
+
+# 2. 启动后端（Flyway 自动迁移建表）
+$env:JAVA_HOME='C:\Program Files\Microsoft\jdk-17.0.19.10-hotspot'
+& 'E:\cc-project\NTK\tools\apache-maven-3.9.9\bin\mvn.cmd' -f 'E:\cc-project\NTK\backend\pom.xml' spring-boot:run
+
+# 3. 灌入种子数据（另开一个 ! 终端）
+$env:PGPASSWORD='postgres'
+& 'E:\cc-project\NTK\tools\pg\pgsql\bin\psql.exe' -U postgres -h localhost -d campushub -f 'E:\cc-project\NTK\backend\seed.sql'
+
+# 4. 打开前端
+#    浏览器直接打开 E:\cc-project\NTK\web\index.html
+#    右上角切换身份(林知微/班长/陈明/院长/校长) 与 学生端/发布端
+```
+
+健康检查：`GET http://localhost:8080/api/v1/health`
+
+## 种子账号
+| ID | 姓名 | 角色 |
+|----|------|------|
+| 1 | 赵正华 | 校长(全校根授权) |
+| 2 | 周维 | 院长 |
+| 3 | 陈明 | 数据结构任课老师 |
+| 4 | 林知微 | 软件2301学生(团员+入党积极分子) |
+| 5 | 高远 | 软件2301班长(团员) |
+
+## 已验证的核心能力
+- **分封三不变量**：子集律(越权403)/审核生效律/可收回级联
+- **受众匹配三维**：组织(ltree)+身份标签+选课，精准排除、紧急度排序
+- **审核风险分四档**：SELF/FILE/ONE/MULTI，未审核不触达，URGENT强制审、敏感党团多级审
+- **紧急度治理**：配额超额降级、独立用户反馈扣信用、应急豁免、SLA超时升级
+- **触达**：URGENT/回执写期扇出送达保证、紧急横幅可消除、临期提醒、打扰偏好
+- **回执**：轻/强分级；**AI总结**缓存；**搜索/收藏**召回
+- **安全**：附件扫描+内容DLP(身份证强制前置审)、全程审计可追溯
+
+> 注：当前用 `X-User-Id` 头模拟登录（原型阶段）；生产替换为 JWT。AI总结、附件扫描为桩实现，预留真实接入点。

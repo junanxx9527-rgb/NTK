@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>枢 · 校内信息中枢｜局域精准信息整合与传达平台（原型）</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">枢</div>
+      <div class="brand-txt">
+        <div class="name">校内信息中枢</div>
+        <div class="sub">把正事从聊天软件里解放出来</div>
+      </div>
+    </div>
+    <nav class="side-switch" role="tablist" aria-label="端切换">
+      <button id="btn-student" class="active" onclick="switchSide('student')">学生端</button>
+      <button id="btn-publisher" onclick="switchSide('publisher')">发布端</button>
+    </nav>
+    <div class="account"></div>
+  </header>
+
+  <!-- 应用主体（由 app.js 渲染）-->
+  <div class="app" id="app"></div>
+
+  <!-- 详情抽屉 -->
+  <div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true"></aside>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

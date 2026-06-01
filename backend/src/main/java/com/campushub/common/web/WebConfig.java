@@ -37,12 +37,12 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedHeaders("*");
     }
 
-    /** 除登录与健康检查外，所有 /api 接口都要求有效 JWT。 */
+    /** 除登录与健康检查外，所有 /api 接口都要求有效 JWT（改密/重置口令亦需鉴权）。 */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new JwtAuthInterceptor(jwtService))
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/v1/auth/**", "/api/v1/health");
+                .excludePathPatterns("/api/v1/auth/login", "/api/v1/health");
     }
 
     @Override

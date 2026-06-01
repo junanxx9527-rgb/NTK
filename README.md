@@ -78,7 +78,25 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 
 # 2. 携带令牌访问受保护接口
 curl http://localhost:8080/api/v1/me -H "Authorization: Bearer <token>"
+
+# 3. 修改本人口令（需令牌；校验原口令，新口令≥6 位且不得与原口令相同）
+curl -X POST http://localhost:8080/api/v1/auth/change-password \
+  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+  -d '{"oldPassword":"campus123","newPassword":"newpass1"}'
+
+# 4. 管理员重置他人口令（需令牌，且操作者须持校长根授权）
+#    省略 newPassword 时服务端生成临时口令，仅在本次响应明文回传供线下转达
+curl -X POST http://localhost:8080/api/v1/auth/reset-password \
+  -H "Authorization: Bearer <校长token>" -H "Content-Type: application/json" \
+  -d '{"userNo":"2023110201"}'
+# → {"ok":true,"userNo":"2023110201","temporaryPassword":"ybQKGtaSqw"}
 ```
+
+| 接口 | 鉴权 | 说明 |
+|------|------|------|
+| `POST /auth/login` | 免 | 学号/工号 + 口令换 JWT |
+| `POST /auth/change-password` | 需令牌 | 改本人口令；原口令错 403、太短/同旧 400 |
+| `POST /auth/reset-password` | 需令牌 + 校长根授权 | 重置他人口令；非管理员 403，操作落审计 |
 
 前端 `web/index.html` 已自动完成「按所选身份登录 → 存令牌 → 携带 Bearer 请求」，切换身份会重新登录。
 

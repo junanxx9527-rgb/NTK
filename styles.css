@@ -45,6 +45,9 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* hidden 属性优先于带 display 的组件规则（否则 .topbar/.app 的 display:flex 会盖过它） */
+[hidden] { display: none !important; }
+
 html, body { height: 100%; }
 
 body {
@@ -483,6 +486,104 @@ textarea.in { resize: vertical; min-height: 120px; line-height: 1.6; }
   display: flex; gap: 18px; flex-wrap: wrap;
 }
 .foot b { color: var(--ink-2); font-weight: 600; }
+
+/* —— 登录页 —— */
+.login-screen {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center; padding: 24px;
+}
+.login-card {
+  width: 100%; max-width: 380px;
+  background: rgba(13, 12, 26, .72); border: 1px solid var(--line-2); border-radius: 22px;
+  backdrop-filter: blur(26px) saturate(150%); -webkit-backdrop-filter: blur(26px) saturate(150%);
+  box-shadow: 0 30px 80px rgba(0,0,0,.55);
+  padding: 34px 32px 30px;
+}
+.login-card .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+.login-card .login-brand .logo { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 14px;
+  background: var(--grad); display: grid; place-items: center; font-size: 23px; font-weight: 800; color: #fff;
+  box-shadow: 0 6px 22px rgba(255,45,135,.4), inset 0 0 0 1px rgba(255,255,255,.18); }
+.login-card .login-brand .t1 { font-size: 16px; font-weight: 700; }
+.login-card .login-brand .t2 { font-size: 11.5px; color: var(--ink-3); margin-top: 1px; }
+.login-card h2 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; margin-bottom: 4px; }
+.login-card .lead { font-size: 12.5px; color: var(--ink-3); margin-bottom: 22px; }
+.login-card .field { margin-bottom: 16px; }
+.login-card label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 7px; }
+.login-card .login-err {
+  font-size: 12.5px; color: #ffd0e0; background: rgba(255,61,127,.14);
+  border: 1px solid rgba(255,61,127,.4); border-radius: var(--r-xs);
+  padding: 9px 12px; margin-bottom: 16px; display: flex; gap: 7px; align-items: center;
+}
+.login-card .btn-primary { width: 100%; justify-content: center; margin-top: 6px; }
+.login-hint {
+  margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line);
+  font-size: 11.5px; color: var(--ink-3); line-height: 1.7;
+}
+.login-hint b { color: var(--ink-2); font-weight: 600; }
+.login-hint .acct { cursor: pointer; color: var(--violet); }
+.login-hint .acct:hover { text-decoration: underline; }
+
+/* —— 顶栏账号菜单 —— */
+.account { position: relative; }
+.acct-btn {
+  display: flex; align-items: center; gap: 9px; cursor: pointer;
+  appearance: none; font-family: inherit; color: var(--ink);
+  background: var(--glass-2); border: 1px solid var(--line-2); border-radius: 999px;
+  padding: 6px 12px 6px 6px; transition: border-color .15s, background .15s;
+}
+.acct-btn:hover { border-color: var(--violet); background: var(--glass-3); }
+.acct-avatar {
+  width: 28px; height: 28px; flex: 0 0 28px; border-radius: 999px;
+  background: var(--grad); display: grid; place-items: center;
+  font-size: 13px; font-weight: 700; color: #fff;
+}
+.acct-name { font-size: 13px; font-weight: 600; }
+.acct-chev { font-size: 9px; color: var(--ink-3); }
+.acct-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; min-width: 200px; z-index: 70;
+  background: rgba(20, 18, 40, .9); border: 1px solid var(--line-2); border-radius: 14px;
+  backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 18px 50px rgba(0,0,0,.55); padding: 6px; overflow: hidden;
+  animation: toast-in .16s ease;
+}
+.acct-menu .acct-who { padding: 10px 12px 8px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.acct-menu .acct-who .n { font-size: 13.5px; font-weight: 700; }
+.acct-menu .acct-who .no { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+.acct-menu button {
+  display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+  appearance: none; font-family: inherit; cursor: pointer; color: var(--ink-2);
+  background: transparent; border: 0; border-radius: 9px; padding: 9px 12px; font-size: 13px;
+}
+.acct-menu button:hover { background: var(--glass-2); color: var(--ink); }
+.acct-menu button.danger:hover { color: #ffd0e0; background: rgba(255,61,127,.12); }
+
+/* —— 通用模态框（修改口令等）—— */
+.modal-scrim {
+  position: fixed; inset: 0; z-index: 75; display: grid; place-items: center; padding: 24px;
+  background: rgba(4,3,12,.6); backdrop-filter: blur(4px);
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.modal-scrim.open { opacity: 1; pointer-events: auto; }
+.modal-card {
+  width: 100%; max-width: 400px;
+  background: rgba(15, 14, 30, .92); border: 1px solid var(--line-2); border-radius: 20px;
+  backdrop-filter: blur(26px) saturate(150%); -webkit-backdrop-filter: blur(26px) saturate(150%);
+  box-shadow: 0 30px 80px rgba(0,0,0,.55);
+  transform: translateY(12px) scale(.98); transition: transform .22s cubic-bezier(.2,.8,.2,1);
+}
+.modal-scrim.open .modal-card { transform: none; }
+.modal-head { display: flex; align-items: center; padding: 20px 22px 14px; border-bottom: 1px solid var(--line); }
+.modal-head h3 { font-size: 17px; font-weight: 700; flex: 1; }
+.modal-head .x {
+  appearance: none; border: 1px solid var(--line-2); background: var(--glass); color: var(--ink-2);
+  width: 32px; height: 32px; border-radius: 999px; font-size: 16px; cursor: pointer;
+}
+.modal-head .x:hover { background: var(--glass-3); color: var(--ink); }
+.modal-body { padding: 20px 22px 24px; }
+.modal-body .field { margin-bottom: 15px; }
+.modal-body label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 7px; }
+.modal-body .btn-primary { width: 100%; justify-content: center; margin-top: 8px; }
+.modal-body .form-err { font-size: 12.5px; color: #ffd0e0; margin-bottom: 12px; min-height: 0; }
 
 /* —— Toast 轻提示（替代原生 alert）—— */
 .toast-wrap {

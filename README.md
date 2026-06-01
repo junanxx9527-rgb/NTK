@@ -98,7 +98,7 @@ curl -X POST http://localhost:8080/api/v1/auth/reset-password \
 | `POST /auth/change-password` | 需令牌 | 改本人口令；原口令错 403、太短/同旧 400 |
 | `POST /auth/reset-password` | 需令牌 + 校长根授权 | 重置他人口令；非管理员 403，操作落审计 |
 
-前端 `web/index.html` 已自动完成「按所选身份登录 → 存令牌 → 携带 Bearer 请求」，切换身份会重新登录。
+前端 `web/index.html` 提供**真实登录页**（学号/工号 + 口令）：登录后令牌存 `localStorage`、刷新保持登录、`401` 自动回登录页；右上账号菜单可**修改口令 / 退出登录**。登录页列出演示账号、点击自动填入（口令 `campus123`）。
 
 **口令以 BCrypt 哈希存储**于 `app_user.password_hash`（迁移 `V2`），登录用 `BCryptPasswordEncoder.matches` 校验，`@JsonIgnore` 确保哈希不外发。演示账号的初始口令统一为 `campus123`，由 `seed.sql` 以 BCrypt 哈希写入。令牌签发用 JDK 手写 HS256（无第三方依赖）。
 > 生产：由实名权威源导入各账号自己的口令哈希；`password_hash` 为 NULL 的账号不可登录；务必注入 `JWT_SECRET`、收敛 `CORS_ALLOWED_ORIGINS`。

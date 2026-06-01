@@ -1,15 +1,19 @@
 /* ============================================================
-   连真实后端的前端 —— 通过 REST API 驱动，X-User-Id 头模拟登录。
+   连真实后端的前端 —— REST API + JWT 鉴权（登录页 / 账号菜单 / 改密）。
    ============================================================ */
 const API = 'http://localhost:8080/api/v1';
-/* 原型阶段统一开发口令；生产由用户各自的密码哈希校验取代 */
-const DEV_PW = 'campus123';
-let state = { token: null, userNo: '2023110258', side: 'student', nav: 'all', me: null };
+const TOKEN_KEY = 'ntk_token';
+let state = { token: localStorage.getItem(TOKEN_KEY), side: 'student', nav: 'all', me: null };
 
 async function api(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
   if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
   const res = await fetch(API + path, { ...opts, headers });
+  if (res.status === 401) {                 // 令牌缺失/过期：清除并回登录页
+    setToken(null);
+    if (!path.startsWith('/auth/')) showLogin('登录已过期，请重新登录');
+    throw new Error('未认证');
+  }
   if (!res.ok) {
     let msg = res.status;
     try { msg = (await res.json()).message || msg; } catch {}
@@ -19,11 +23,21 @@ async function api(path, opts = {}) {
   return txt ? JSON.parse(txt) : null;
 }
 
-/* 用 学号/工号 + 开发口令 换取 JWT，存入 state.token */
-async function login(userNo) {
-  const res = await api('/auth/login', { method: 'POST', body: JSON.stringify({ userNo, password: DEV_PW }) });
-  state.token = res.token;
-  state.userNo = userNo;
+function setToken(t) {
+  state.token = t;
+  if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY);
+}
+
+/* 学号/工号 + 口令 换取 JWT */
+async function doLogin(userNo, password) {
+  const res = await api('/auth/login', { method: 'POST', body: JSON.stringify({ userNo, password }) });
+  setToken(res.token);
+}
+
+function logout() {
+  setToken(null);
+  state.me = null; state.nav = 'all'; state.side = 'student';
+  showLogin();
 }
 
 const U_LABEL = { NORMAL: '普通', IMPORTANT: '重要', URGENT: '紧急' };
@@ -41,13 +55,141 @@ function toast(text, kind = 'info') {
 }
 const SPINNER = '<div class="loading"><span class="spinner"></span>加载中…</div>';
 
-document.getElementById('user-pick').addEventListener('change', async e => {
-  state.nav = 'all';
-  document.getElementById('app').innerHTML = SPINNER;
-  try { await login(e.target.value); }
-  catch (e2) { document.getElementById('app').innerHTML = err(e2); return; }
-  render();
-});
+/* ===================== 登录页 ===================== */
+const DEMO_ACCTS = [
+  ['2023110258', '林知微·学生'], ['2023110201', '高远·班长'],
+  ['T0002', '陈明·老师'], ['T0001', '周维·院长'], ['P0001', '赵正华·校长'],
+];
+
+function showLogin(msg) {
+  document.getElementById('topbar').hidden = true;
+  document.getElementById('app').hidden = true;
+  closeDrawer();
+  const el = document.getElementById('login');
+  el.hidden = false;
+  el.innerHTML = `
+    <form class="login-card" onsubmit="submitLogin(event)">
+      <div class="login-brand"><div class="logo">枢</div>
+        <div><div class="t1">校内信息中枢</div><div class="t2">精准 · 干净 · 不打扰</div></div></div>
+      <h2>登录</h2>
+      <div class="lead">用学号 / 工号与口令登录</div>
+      <div class="login-err" id="login-err" ${msg ? '' : 'hidden'}>
+        <span class="dot" style="width:7px;height:7px;border-radius:999px;background:#ff3d7f;flex:0 0 7px"></span>
+        <span>${esc(msg || '')}</span></div>
+      <div class="field"><label>学号 / 工号</label>
+        <input class="in" id="li-userno" autocomplete="username" placeholder="如 2023110258" /></div>
+      <div class="field"><label>口令</label>
+        <input class="in" id="li-pw" type="password" autocomplete="current-password" placeholder="口令" /></div>
+      <button class="btn-primary" type="submit">登录</button>
+      <div class="login-hint">演示账号（口令均为 <b>campus123</b>，点击自动填入）：<br>
+        ${DEMO_ACCTS.map(([no, label]) => `<span class="acct" onclick="fillLogin('${no}')">${label}</span>`).join(' · ')}
+      </div>
+    </form>`;
+  const u = document.getElementById('li-userno'); if (u) u.focus();
+}
+
+function fillLogin(no) {
+  document.getElementById('li-userno').value = no;
+  document.getElementById('li-pw').value = 'campus123';
+  document.getElementById('li-pw').focus();
+}
+
+async function submitLogin(e) {
+  e.preventDefault();
+  const userNo = document.getElementById('li-userno').value.trim();
+  const pw = document.getElementById('li-pw').value;
+  if (!userNo || !pw) { showLoginErr('请输入学号/工号与口令'); return; }
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = '登录中…';
+  try {
+    await doLogin(userNo, pw);
+    showApp(); state.nav = 'all'; state.side = 'student';
+    document.getElementById('btn-student').classList.add('active');
+    document.getElementById('btn-publisher').classList.remove('active');
+    render();
+  } catch (e2) {
+    showLoginErr(e2.message === '未认证' ? '账号或口令不正确' : e2.message);
+    btn.disabled = false; btn.textContent = '登录';
+  }
+}
+
+function showLoginErr(m) {
+  const el = document.getElementById('login-err'); if (!el) return;
+  el.hidden = false; el.querySelector('span:last-child').textContent = m;
+}
+
+function showApp() {
+  document.getElementById('login').hidden = true;
+  document.getElementById('topbar').hidden = false;
+  document.getElementById('app').hidden = false;
+}
+
+/* ===================== 顶栏账号菜单 ===================== */
+function renderAccount() {
+  const me = state.me; if (!me) return;
+  document.getElementById('account').innerHTML = `
+    <button class="acct-btn" onclick="toggleAcctMenu(event)" aria-haspopup="true">
+      <span class="acct-avatar">${esc((me.realName || '?').slice(0, 1))}</span>
+      <span class="acct-name">${esc(me.realName)}</span><span class="acct-chev">▾</span>
+    </button>
+    <div class="acct-menu" id="acct-menu" hidden>
+      <div class="acct-who"><div class="n">${esc(me.realName)}</div><div class="no">${esc(me.userNo || '')}</div></div>
+      <button onclick="openChangePassword()">修改口令</button>
+      <button class="danger" onclick="logout()">退出登录</button>
+    </div>`;
+}
+function toggleAcctMenu(e) { e.stopPropagation(); const m = document.getElementById('acct-menu'); if (m) m.hidden = !m.hidden; }
+document.addEventListener('click', () => { const m = document.getElementById('acct-menu'); if (m) m.hidden = true; });
+
+/* ===================== 通用模态框 + 修改口令 ===================== */
+const val = id => (document.getElementById(id)?.value || '');
+
+function openModal(title, bodyHtml) {
+  let host = document.getElementById('modal-host');
+  if (!host) { host = document.createElement('div'); host.id = 'modal-host'; document.body.appendChild(host); }
+  host.innerHTML = `
+    <div class="modal-scrim" id="modal-scrim" onclick="if(event.target.id==='modal-scrim')closeModal()">
+      <div class="modal-card" role="dialog" aria-modal="true">
+        <div class="modal-head"><h3>${esc(title)}</h3><button class="x" onclick="closeModal()" aria-label="关闭">×</button></div>
+        <div class="modal-body">${bodyHtml}</div>
+      </div></div>`;
+  requestAnimationFrame(() => document.getElementById('modal-scrim').classList.add('open'));
+}
+function closeModal() {
+  const s = document.getElementById('modal-scrim'); if (!s) return;
+  s.classList.remove('open');
+  setTimeout(() => { const h = document.getElementById('modal-host'); if (h) h.innerHTML = ''; }, 200);
+}
+
+function openChangePassword() {
+  openModal('修改口令', `
+    <form onsubmit="submitChangePassword(event)">
+      <div class="form-err" id="cp-err"></div>
+      <div class="field"><label>原口令</label>
+        <input class="in" id="cp-old" type="password" autocomplete="current-password" /></div>
+      <div class="field"><label>新口令（至少 6 位）</label>
+        <input class="in" id="cp-new" type="password" autocomplete="new-password" /></div>
+      <div class="field"><label>确认新口令</label>
+        <input class="in" id="cp-new2" type="password" autocomplete="new-password" /></div>
+      <button class="btn-primary" type="submit">确认修改</button>
+    </form>`);
+  setTimeout(() => { const i = document.getElementById('cp-old'); if (i) i.focus(); }, 60);
+}
+async function submitChangePassword(e) {
+  e.preventDefault();
+  const oldp = val('cp-old'), n1 = val('cp-new'), n2 = val('cp-new2');
+  const errEl = document.getElementById('cp-err');
+  if (n1.length < 6) { errEl.textContent = '新口令至少 6 位'; return; }
+  if (n1 !== n2) { errEl.textContent = '两次输入的新口令不一致'; return; }
+  const btn = e.target.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = '提交中…';
+  try {
+    await api('/auth/change-password', { method: 'POST', body: JSON.stringify({ oldPassword: oldp, newPassword: n1 }) });
+    closeModal(); toast('口令已修改', 'ok');
+  } catch (e2) {
+    errEl.textContent = e2.message; btn.disabled = false; btn.textContent = '确认修改';
+  }
+}
 
 function switchSide(side) {
   state.side = side;
@@ -61,7 +203,8 @@ async function render() {
   document.getElementById('app').innerHTML = SPINNER;
   try {
     state.me = await api('/me');
-  } catch (e) { document.getElementById('app').innerHTML = err(e); return; }
+  } catch (e) { if (e.message !== '未认证') document.getElementById('app').innerHTML = err(e); return; }
+  renderAccount();
   if (state.side === 'student') renderStudent(); else renderPublisher();
 }
 
@@ -287,12 +430,9 @@ async function doPublish() {
   } catch (e) { msg.textContent = '✗ ' + e.message; }
 }
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeDrawer(); closeModal(); }
+});
 
-/* 启动：先以默认身份登录换取 JWT，再渲染 */
-(async () => {
-  document.getElementById('app').innerHTML = SPINNER;
-  try { await login(state.userNo); }
-  catch (e) { document.getElementById('app').innerHTML = err(e); return; }
-  render();
-})();
+/* 启动：有令牌则进入应用（/me 失败会自动回登录页），否则显示登录页 */
+if (state.token) { showApp(); render(); } else { showLogin(); }

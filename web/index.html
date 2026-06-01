@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../styles.css" />
 </head>
 <body>
-  <header class="topbar">
+  <header class="topbar" id="topbar" hidden>
     <div class="brand">
       <div class="logo">枢</div>
       <div class="brand-txt">
@@ -19,18 +19,10 @@
       <button id="btn-student" class="active" onclick="switchSide('student')">学生端</button>
       <button id="btn-publisher" onclick="switchSide('publisher')">发布端</button>
     </nav>
-    <label class="account">
-      <span class="account-lbl">演示身份</span>
-      <select id="user-pick" aria-label="切换演示身份">
-        <option value="2023110258">林知微 · 学生(2301)</option>
-        <option value="2023110201">高远 · 班长(2301)</option>
-        <option value="T0002">陈明 · 数据结构老师</option>
-        <option value="T0001">周维 · 院长</option>
-        <option value="P0001">赵正华 · 校长</option>
-      </select>
-    </label>
+    <div class="account" id="account"></div>
   </header>
-  <div class="app" id="app"></div>
+  <div class="app" id="app" hidden></div>
+  <div class="login-screen" id="login" hidden></div>
   <div class="scrim" id="scrim" onclick="closeDrawer()"></div>
   <aside class="drawer" id="drawer" aria-hidden="true"></aside>
   <script src="app-live.js"></script>

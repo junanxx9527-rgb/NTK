@@ -21,6 +21,18 @@ async function api(path, opts = {}) {
 const U_LABEL = { NORMAL: '普通', IMPORTANT: '重要', URGENT: '紧急' };
 const esc = s => (s == null ? '' : String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])));
 
+/* 页面内轻提示，替代原生 alert */
+function toast(text, kind = 'info') {
+  let wrap = document.getElementById('toast-wrap');
+  if (!wrap) { wrap = document.createElement('div'); wrap.id = 'toast-wrap'; wrap.className = 'toast-wrap'; document.body.appendChild(wrap); }
+  const t = document.createElement('div');
+  t.className = `toast ${kind}`;
+  t.innerHTML = `<span class="dot"></span><span>${esc(text)}</span>`;
+  wrap.appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 240); }, 2600);
+}
+const SPINNER = '<div class="loading"><span class="spinner"></span>加载中…</div>';
+
 document.getElementById('user-pick').addEventListener('change', e => {
   state.uid = Number(e.target.value);
   state.nav = 'all';
@@ -36,6 +48,7 @@ function switchSide(side) {
 }
 
 async function render() {
+  document.getElementById('app').innerHTML = SPINNER;
   try {
     state.me = await api('/me');
   } catch (e) { document.getElementById('app').innerHTML = err(e); return; }
@@ -77,11 +90,19 @@ async function renderStudent() {
       </div>
     </aside>
     <main class="main">
+      <nav class="mobile-nav">
+        ${mNav('all', '全部')}${mNav('活动', '活动栏')}${mNav('竞赛', '竞赛栏')}${mNav('teach', '教学栏目')}
+      </nav>
       <div id="banner"></div>
       <div class="main-inner" id="feed"></div>
     </main>`;
   loadAlerts();
   loadFeed();
+}
+
+function mNav(key, lbl) {
+  const on = state.nav === key || (key === 'teach' && state.nav.startsWith('course:'));
+  return `<button class="${on ? 'active' : ''}" onclick="go('${key}')">${lbl}</button>`;
 }
 
 function navBtn(key, ico, lbl) {
@@ -106,6 +127,7 @@ async function dismiss(id) { await api(`/alerts/${id}/dismiss`, { method: 'POST'
 
 async function loadFeed() {
   const slot = document.getElementById('feed'); if (!slot) return;
+  slot.innerHTML = SPINNER;
   try {
     let items, head;
     if (state.nav === 'teach' || state.nav.startsWith('course:')) {
@@ -181,11 +203,12 @@ async function runAI(id) {
   catch (e) { body.textContent = '失败：' + e.message; go.disabled = false; }
 }
 async function confirmReceipt(id, level) {
-  try { await api(`/content/${id}/receipt`, { method: 'POST', body: JSON.stringify({ level }) }); alert('已确认收到'); }
-  catch (e) { alert('确认失败：' + e.message); }
+  try { await api(`/content/${id}/receipt`, { method: 'POST', body: JSON.stringify({ level }) }); toast('已确认收到', 'ok'); }
+  catch (e) { toast('确认失败：' + e.message, 'err'); }
 }
 async function flagUrgency(id) {
-  try { await api(`/content/${id}/flag-urgency`, { method: 'POST' }); alert('已反馈，聚合达阈值将影响发布者紧急信用'); } catch (e) { alert(e.message); }
+  try { await api(`/content/${id}/flag-urgency`, { method: 'POST' }); toast('已反馈，聚合达阈值将影响发布者紧急信用', 'info'); }
+  catch (e) { toast(e.message, 'err'); }
 }
 
 /* ===================== 发布端 ===================== */
@@ -232,8 +255,8 @@ function reviewCard(r) {
     <div class="racts"><button class="ok" onclick="review(${r.id},'approve')">通过</button><button class="no" onclick="review(${r.id},'reject')">退回</button></div></div>`;
 }
 async function review(id, act) {
-  try { await api(`/reviews/${id}/${act}`, { method: 'POST', body: act === 'reject' ? JSON.stringify({ comment: '退回' }) : null }); renderPublisher(); }
-  catch (e) { alert(e.message); }
+  try { await api(`/reviews/${id}/${act}`, { method: 'POST', body: act === 'reject' ? JSON.stringify({ comment: '退回' }) : null }); toast(act === 'approve' ? '已通过' : '已退回', 'ok'); renderPublisher(); }
+  catch (e) { toast(e.message, 'err'); }
 }
 async function doPublish() {
   const rules = [];

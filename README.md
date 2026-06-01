@@ -21,12 +21,12 @@ NTK/
 │   │   └── common     审计/异常/组织运算/CORS
 │   ├── src/main/resources/db/migration/V1__baseline.sql   全部DDL(22表)
 │   └── seed.sql           开发种子数据
-├── web/                   连真实后端的前端(复用 Swiss 风格)
+├── web/                   连真实后端的前端
 │   ├── index.html
 │   └── app-live.js
-├── styles.css             Swiss 国际主义风格样式
-├── index.html / app.js / data.js   纯静态原型(v0.1形态,离线可看)
-└── tools/                 maven 3.9.9 + pg(免装版) + pg-init.ps1
+├── styles.css             Aurora 极光深色风样式（两套前端共用）
+├── index.html / app.js / data.js   纯静态原型(离线可看)
+└── tools/                 maven 3.9.9 + pg(免装版) + pg-init.ps1   （不入库）
 ```
 
 ## 运行（Windows / PowerShell）
@@ -49,6 +49,19 @@ $env:PGPASSWORD='postgres'
 ```
 
 健康检查：`GET http://localhost:8080/api/v1/health`
+
+## 可配置环境变量
+
+后端凭据与端口均可由环境变量覆盖，未设置时回退到本地开发默认值：
+
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `DB_URL` | `jdbc:postgresql://localhost:5432/campushub` | 数据库连接串 |
+| `DB_USERNAME` | `postgres` | 数据库账号 |
+| `DB_PASSWORD` | `postgres` | 数据库密码（生产务必通过 env 注入，勿写库） |
+| `SERVER_PORT` | `8080` | 服务端口 |
+| `LOG_LEVEL` | `DEBUG` | `com.campushub` 日志级别（生产建议 `INFO`） |
+| `CORS_ALLOWED_ORIGINS` | `*` | 跨域来源白名单（逗号分隔）；生产应收敛为具体域名 |
 
 ## 种子账号
 | ID | 姓名 | 角色 |

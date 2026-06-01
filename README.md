@@ -64,7 +64,6 @@ $env:PGPASSWORD='postgres'
 | `CORS_ALLOWED_ORIGINS` | `*` | 跨域来源白名单（逗号分隔）；生产应收敛为具体域名 |
 | `JWT_SECRET` | `dev-only-…` | JWT 签名密钥；**生产务必注入足够长的随机密钥** |
 | `JWT_EXPIRES_MINUTES` | `720` | 令牌有效期（分钟） |
-| `AUTH_DEV_PASSWORD` | `campus123` | 原型统一登录口令；生产换为按用户密码哈希校验 |
 
 ## 鉴权（JWT）
 
@@ -82,7 +81,9 @@ curl http://localhost:8080/api/v1/me -H "Authorization: Bearer <token>"
 ```
 
 前端 `web/index.html` 已自动完成「按所选身份登录 → 存令牌 → 携带 Bearer 请求」，切换身份会重新登录。
-HS256 由 JDK 实现，无第三方依赖。**当前用统一开发口令、`AppUser` 无密码列；生产应加密码哈希列并接入实名权威源。**
+
+**口令以 BCrypt 哈希存储**于 `app_user.password_hash`（迁移 `V2`），登录用 `BCryptPasswordEncoder.matches` 校验，`@JsonIgnore` 确保哈希不外发。演示账号的初始口令统一为 `campus123`，由 `seed.sql` 以 BCrypt 哈希写入。令牌签发用 JDK 手写 HS256（无第三方依赖）。
+> 生产：由实名权威源导入各账号自己的口令哈希；`password_hash` 为 NULL 的账号不可登录；务必注入 `JWT_SECRET`、收敛 `CORS_ALLOWED_ORIGINS`。
 
 ## 种子账号
 | ID | 姓名 | 角色 |

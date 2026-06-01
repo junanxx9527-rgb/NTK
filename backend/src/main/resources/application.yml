@@ -41,6 +41,3 @@ app:
   jwt:
     secret: ${JWT_SECRET:dev-only-change-me-please-min-32-bytes!!}
     expires-minutes: ${JWT_EXPIRES_MINUTES:720}
-  # 登录口令：原型阶段所有账号共用此开发口令；生产换为按用户的密码哈希校验
-  auth:
-    dev-password: ${AUTH_DEV_PASSWORD:campus123}

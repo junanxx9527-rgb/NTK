@@ -30,6 +30,9 @@ BEGIN
   INSERT INTO app_user(real_name,user_no,verified,school_id,college_id,class_id,home_org_id,lifecycle)
     VALUES('高远','2023110201',true,school,college,c2301,c2301,'ACTIVE') RETURNING id INTO monitor;
 
+  -- 演示账号初始口令：BCrypt("campus123")；生产应由实名权威源导入各账号自己的哈希
+  UPDATE app_user SET password_hash = '$2a$10$jhMzSk162xAtSKiWPIq/6.CnchWbFvYvMGOedEbw8/9MuVVRTE7Cu';
+
   INSERT INTO user_tag(user_id,tag_key,source) VALUES
     (student,'LEAGUE_MEMBER','seed'),(student,'PARTY_ACTIVIST','seed'),
     (monitor,'LEAGUE_MEMBER','seed'),

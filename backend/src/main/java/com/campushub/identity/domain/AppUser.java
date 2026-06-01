@@ -1,5 +1,6 @@
 package com.campushub.identity.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,6 +31,11 @@ public class AppUser {
     private String userNo;
 
     private String phone;
+
+    /** BCrypt 口令哈希；NULL 表示尚未设置口令、不可登录。@JsonIgnore 确保绝不随序列化外发。 */
+    @JsonIgnore
+    @Column(name = "password_hash")
+    private String passwordHash;
 
     /** 实名认证：持有发布授权的前置硬条件 */
     @Column(nullable = false)
